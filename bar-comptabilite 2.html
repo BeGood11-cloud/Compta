@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bar Comptabilité</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,700;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f0e0b; --surface:#1a1915; --surface2:#242320;
+  --gold:#c9a84c; --gold-light:#e8c97a; --cream:#f0e6d0;
+  --muted:#6b6658; --green:#4caf7d; --red:#e05a5a; --border:#2e2c27;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--cream); font-family:'DM Mono',monospace; min-height:100vh; padding:20px 16px 80px; }
+
+header { text-align:center; margin-bottom:28px; padding-top:8px; }
+header h1 { font-family:'Fraunces',serif; font-weight:300; font-size:1.9rem; color:var(--gold-light); }
+header p { color:var(--muted); font-size:0.68rem; margin-top:5px; letter-spacing:0.12em; text-transform:uppercase; }
+
+.date-bar { display:flex; align-items:center; justify-content:space-between; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 16px; margin-bottom:16px; }
+.date-bar span { font-size:0.68rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; }
+.date-bar input[type="date"] { background:transparent; border:none; color:var(--cream); font-family:'DM Mono',monospace; font-size:0.88rem; outline:none; color-scheme:dark; cursor:pointer; }
+
+/* IMPORT BANNER */
+.import-banner {
+  display:none;
+  background:linear-gradient(135deg,#1a2e1a,#1e2a12);
+  border:1px solid var(--green);
+  border-radius:12px; padding:14px 16px; margin-bottom:16px;
+  animation: fadeIn 0.4s ease;
+}
+@keyframes fadeIn { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+.import-banner .ib-title { font-size:0.65rem; color:var(--green); text-transform:uppercase; letter-spacing:0.12em; margin-bottom:6px; }
+.import-banner .ib-vals { font-size:0.82rem; color:var(--cream); margin-bottom:10px; line-height:1.8; }
+.import-banner .ib-vals span { color:var(--muted); font-size:0.72rem; }
+.btn-import {
+  width:100%; padding:11px;
+  background:var(--green); color:#0f0e0b;
+  border:none; border-radius:8px;
+  font-family:'DM Mono',monospace; font-size:0.8rem; font-weight:500;
+  letter-spacing:0.08em; text-transform:uppercase; cursor:pointer; transition:opacity 0.2s;
+}
+.btn-import:hover { opacity:0.85; }
+
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:14px; }
+.card-title { font-size:0.64rem; color:var(--gold); text-transform:uppercase; letter-spacing:0.15em; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border); }
+
+.field { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); }
+.field:last-of-type { border-bottom:none; padding-bottom:0; }
+.field:first-of-type { padding-top:0; }
+.field label { font-size:0.73rem; color:var(--muted); flex:1; }
+.num-wrap { display:flex; align-items:center; gap:4px; }
+.num-wrap input {
+  background:var(--surface2); border:1px solid var(--border); border-radius:6px;
+  color:var(--cream); font-family:'DM Mono',monospace; font-size:0.9rem;
+  padding:7px 10px; width:118px; text-align:right; outline:none; transition:border-color 0.2s;
+  -moz-appearance:textfield;
+}
+.num-wrap input::-webkit-outer-spin-button,
+.num-wrap input::-webkit-inner-spin-button { -webkit-appearance:none; }
+.num-wrap input:focus { border-color:var(--gold); }
+.num-wrap input.filled { border-color:var(--green); }
+.num-wrap span { font-size:0.72rem; color:var(--muted); }
+
+.exp-add { display:flex; gap:8px; margin-top:12px; }
+.exp-add input[type="text"] { flex:1; background:var(--surface2); border:1px solid var(--border); border-radius:6px; color:var(--cream); font-family:'DM Mono',monospace; font-size:0.78rem; padding:9px 10px; outline:none; min-width:0; }
+.exp-add input[type="text"]:focus { border-color:var(--gold); }
+.exp-add input[type="number"] { width:86px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; color:var(--cream); font-family:'DM Mono',monospace; font-size:0.78rem; padding:9px 8px; text-align:right; outline:none; -moz-appearance:textfield; }
+.exp-add input[type="number"]::-webkit-outer-spin-button,
+.exp-add input[type="number"]::-webkit-inner-spin-button { -webkit-appearance:none; }
+.exp-add input[type="number"]:focus { border-color:var(--gold); }
+.btn-add { background:var(--surface2); border:1px solid var(--gold); color:var(--gold); border-radius:6px; padding:9px 12px; font-family:'DM Mono',monospace; font-size:0.78rem; cursor:pointer; transition:all 0.18s; white-space:nowrap; flex-shrink:0; }
+.btn-add:hover { background:var(--gold); color:#0f0e0b; }
+
+.exp-row { display:flex; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid var(--border); }
+.exp-row:last-child { border-bottom:none; }
+.exp-name { flex:1; font-size:0.8rem; color:var(--cream); word-break:break-word; }
+.exp-amt { font-size:0.8rem; color:var(--red); white-space:nowrap; }
+.btn-del { background:none; border:none; color:var(--muted); cursor:pointer; font-size:1rem; padding:0 4px; line-height:1; flex-shrink:0; transition:color 0.18s; }
+.btn-del:hover { color:var(--red); }
+.no-exp { font-size:0.72rem; color:var(--muted); padding:8px 0 2px; font-style:italic; }
+
+.bal-card { background:linear-gradient(135deg,#1d1a11,#242012); border:1px solid var(--gold); border-radius:14px; padding:20px; margin-bottom:16px; position:relative; overflow:hidden; }
+.bal-card::after { content:''; position:absolute; top:-40px; right:-40px; width:120px; height:120px; border-radius:50%; background:radial-gradient(circle,rgba(201,168,76,0.1) 0%,transparent 70%); pointer-events:none; }
+.bal-label { font-size:0.64rem; color:var(--gold); text-transform:uppercase; letter-spacing:0.15em; margin-bottom:6px; }
+.bal-num { font-family:'Fraunces',serif; font-size:2.5rem; font-weight:700; letter-spacing:-0.02em; transition:color 0.3s; }
+.bal-num.pos { color:var(--green); }
+.bal-num.neg { color:var(--red); }
+.bal-num.neu { color:var(--cream); }
+.bal-row { display:flex; gap:10px; margin-top:14px; }
+.bal-box { flex:1; background:rgba(0,0,0,0.25); border-radius:8px; padding:10px; text-align:center; }
+.bal-box .bb-label { font-size:0.6rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:4px; }
+.bal-box .bb-val { font-size:0.92rem; font-weight:500; }
+.bb-val.g { color:var(--green); }
+.bb-val.r { color:var(--red); }
+
+.btn-main { display:block; width:100%; padding:13px; margin-bottom:10px; background:transparent; color:var(--gold); border:1px solid var(--gold); border-radius:10px; font-family:'DM Mono',monospace; font-size:0.78rem; letter-spacing:0.08em; text-transform:uppercase; cursor:pointer; transition:all 0.18s; }
+.btn-main:hover { background:var(--gold); color:#0f0e0b; }
+.btn-main.primary { background:var(--gold); color:#0f0e0b; }
+.btn-main.primary:hover { background:var(--gold-light); }
+
+.hist-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); font-size:0.75rem; gap:8px; }
+.hist-row:last-child { border-bottom:none; }
+.hist-date { color:var(--muted); white-space:nowrap; }
+.hist-mid { color:var(--muted); font-size:0.67rem; flex:1; text-align:center; }
+.hist-bal { font-weight:500; white-space:nowrap; }
+.hist-bal.g { color:var(--green); }
+.hist-bal.r { color:var(--red); }
+
+.toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(80px); background:var(--surface2); border:1px solid var(--gold); color:var(--cream); padding:10px 22px; border-radius:8px; font-size:0.75rem; letter-spacing:0.05em; transition:transform 0.28s ease; z-index:999; pointer-events:none; white-space:nowrap; }
+.toast.show { transform:translateX(-50%) translateY(0); }
+
+.hint { background:rgba(201,168,76,0.07); border:1px solid rgba(201,168,76,0.2); border-radius:10px; padding:12px 14px; margin-bottom:14px; font-size:0.7rem; color:var(--muted); line-height:1.7; }
+.hint strong { color:var(--gold-light); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Bar Comptabilité</h1>
+  <p>Saisie quotidienne · Balance automatique</p>
+</header>
+
+<!-- IMPORT BANNER (affiché si données dans l'URL) -->
+<div class="import-banner" id="import-banner">
+  <div class="ib-title">✦ Données prêtes à importer</div>
+  <div class="ib-vals" id="import-vals"></div>
+  <button class="btn-import" id="btn-import">⚡ Importer en un clic</button>
+</div>
+
+<div class="date-bar">
+  <span>Date</span>
+  <input type="date" id="inp-date">
+</div>
+
+<div class="hint">
+  💡 <strong>Comment ça marche :</strong> envoie la photo de ton ticket Z à Claude → il te répond avec un bouton "Importer" → un clic et tout est rempli.
+</div>
+
+<div class="card">
+  <div class="card-title">Recettes du jour</div>
+  <div class="field">
+    <label>Total caisse (Z)</label>
+    <div class="num-wrap">
+      <input type="number" id="inp-total" placeholder="0.00" step="0.01" min="0" inputmode="decimal">
+      <span>€</span>
+    </div>
+  </div>
+  <div class="field">
+    <label>dont CB</label>
+    <div class="num-wrap">
+      <input type="number" id="inp-cb" placeholder="0.00" step="0.01" min="0" inputmode="decimal">
+      <span>€</span>
+    </div>
+  </div>
+  <div class="field">
+    <label>dont Espèces</label>
+    <div class="num-wrap">
+      <input type="number" id="inp-esp" placeholder="0.00" step="0.01" min="0" inputmode="decimal">
+      <span>€</span>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Dépenses du jour</div>
+  <div id="exp-list"><p class="no-exp">Aucune dépense ajoutée</p></div>
+  <div class="exp-add">
+    <input type="text" id="inp-exp-name" placeholder="Libellé…" autocomplete="off">
+    <input type="number" id="inp-exp-amt" placeholder="0.00" step="0.01" min="0" inputmode="decimal">
+    <button class="btn-add" id="btn-add">+ Ajouter</button>
+  </div>
+</div>
+
+<div class="bal-card">
+  <div class="bal-label">Balance du jour</div>
+  <div class="bal-num neu" id="bal-num">— €</div>
+  <div class="bal-row">
+    <div class="bal-box">
+      <div class="bb-label">Recettes</div>
+      <div class="bb-val g" id="bal-rec">0,00 €</div>
+    </div>
+    <div class="bal-box">
+      <div class="bb-label">Dépenses</div>
+      <div class="bb-val r" id="bal-dep">0,00 €</div>
+    </div>
+  </div>
+</div>
+
+<button class="btn-main primary" id="btn-save">💾 Enregistrer la journée</button>
+<button class="btn-main" id="btn-reset">🗑 Effacer la saisie</button>
+<button class="btn-main" id="btn-csv">📊 Exporter en CSV (Excel)</button>
+
+<div class="card" id="hist-card" style="display:none; margin-top:6px;">
+  <div class="card-title">Historique</div>
+  <div id="hist-list"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var expenses = [];
+  var hist = [];
+  try { hist = JSON.parse(localStorage.getItem('bar_hist') || '[]'); } catch (e) { hist = []; }
+
+  /* ── Date ── */
+  var now = new Date();
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  document.getElementById('inp-date').value =
+    now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+
+  /* ── Lire les params URL pour import ── */
+  var pendingImport = null;
+  (function checkImport() {
+    var params = new URLSearchParams(window.location.search);
+    var total = params.get('total');
+    var cb    = params.get('cb');
+    var esp   = params.get('esp');
+    var date  = params.get('date');
+    if (!total) return;
+    pendingImport = { total: total, cb: cb, esp: esp, date: date };
+    var banner = document.getElementById('import-banner');
+    var vals   = document.getElementById('import-vals');
+    banner.style.display = 'block';
+    var html = '<span>Total Z</span> <strong>' + parseFloat(total).toFixed(2) + ' €</strong><br>';
+    if (cb)  html += '<span>CB</span> <strong>' + parseFloat(cb).toFixed(2) + ' €</strong><br>';
+    if (esp) html += '<span>Espèces</span> <strong>' + parseFloat(esp).toFixed(2) + ' €</strong><br>';
+    if (date) html += '<span>Date</span> <strong>' + date + '</strong>';
+    vals.innerHTML = html;
+  })();
+
+  document.getElementById('btn-import').addEventListener('click', function () {
+    if (!pendingImport) return;
+    if (pendingImport.total) { setVal('inp-total', pendingImport.total); }
+    if (pendingImport.cb)    { setVal('inp-cb',    pendingImport.cb); }
+    if (pendingImport.esp)   { setVal('inp-esp',   pendingImport.esp); }
+    if (pendingImport.date)  { document.getElementById('inp-date').value = pendingImport.date; }
+    calcBalance();
+    document.getElementById('import-banner').style.display = 'none';
+    showToast('✓ Données importées !');
+    // Nettoyer l'URL
+    window.history.replaceState({}, '', window.location.pathname);
+  });
+
+  function setVal(id, v) {
+    var el = document.getElementById(id);
+    el.value = parseFloat(v).toFixed(2);
+    el.classList.add('filled');
+    setTimeout(function(){ el.classList.remove('filled'); }, 2000);
+  }
+
+  /* ── Recettes → balance ── */
+  ['inp-total', 'inp-cb', 'inp-esp'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', calcBalance);
+  });
+
+  /* ── Dépenses ── */
+  document.getElementById('btn-add').addEventListener('click', addExpense);
+  document.getElementById('inp-exp-amt').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') addExpense();
+  });
+
+  function addExpense() {
+    var name = document.getElementById('inp-exp-name').value.trim();
+    var amt  = parseFloat(document.getElementById('inp-exp-amt').value);
+    if (!name) { showToast('⚠ Saisis un libellé'); return; }
+    if (!amt || amt <= 0) { showToast('⚠ Saisis un montant'); return; }
+    expenses.push({ name: name, amount: amt });
+    document.getElementById('inp-exp-name').value = '';
+    document.getElementById('inp-exp-amt').value  = '';
+    document.getElementById('inp-exp-name').focus();
+    renderExpenses();
+    calcBalance();
+  }
+
+  /* ── Enregistrer ── */
+  document.getElementById('btn-save').addEventListener('click', function () {
+    var date = document.getElementById('inp-date').value;
+    if (!date) { showToast('⚠ Choisis une date'); return; }
+    var rec  = val('inp-total');
+    var dep  = totalDep();
+    var bal  = rec - dep;
+    var entry = { date: date, recettes: rec, depenses: dep, balance: bal, expenses: expenses.slice() };
+    var found = false;
+    for (var i = 0; i < hist.length; i++) {
+      if (hist[i].date === date) { hist[i] = entry; found = true; break; }
+    }
+    if (!found) hist.unshift(entry);
+    hist.sort(function (a, b) { return b.date.localeCompare(a.date); });
+    try { localStorage.setItem('bar_hist', JSON.stringify(hist)); } catch (e) {}
+    renderHistory();
+    showToast('✓ Journée enregistrée');
+  });
+
+  /* ── Reset ── */
+  document.getElementById('btn-reset').addEventListener('click', function () {
+    ['inp-total','inp-cb','inp-esp'].forEach(function(id){ document.getElementById(id).value=''; });
+    expenses = [];
+    renderExpenses();
+    calcBalance();
+    showToast('Saisie effacée');
+  });
+
+  /* ── CSV ── */
+  document.getElementById('btn-csv').addEventListener('click', function () {
+    if (!hist.length) { showToast('Aucune donnée enregistrée'); return; }
+    var lines = ['Date;Recettes (€);Dépenses (€);Balance (€)'];
+    hist.forEach(function (h) {
+      lines.push([h.date, fmt(h.recettes), fmt(h.depenses), fmt(h.balance)].join(';'));
+    });
+    var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bar_comptabilite.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('✓ Export téléchargé');
+  });
+
+  /* ── Helpers ── */
+  function val(id) { return parseFloat(document.getElementById(id).value) || 0; }
+  function totalDep() { var t=0; expenses.forEach(function(e){t+=e.amount;}); return t; }
+  function fmt(n) { return n.toFixed(2).replace('.',','); }
+
+  function calcBalance() {
+    var rec = val('inp-total');
+    var dep = totalDep();
+    var bal = rec - dep;
+    document.getElementById('bal-rec').textContent = fmt(rec) + ' €';
+    document.getElementById('bal-dep').textContent = fmt(dep) + ' €';
+    var el = document.getElementById('bal-num');
+    el.textContent = (bal >= 0 ? '+' : '') + fmt(bal) + ' €';
+    el.className = 'bal-num ' + (bal > 0 ? 'pos' : bal < 0 ? 'neg' : 'neu');
+  }
+
+  function renderExpenses() {
+    var list = document.getElementById('exp-list');
+    if (!expenses.length) { list.innerHTML = '<p class="no-exp">Aucune dépense ajoutée</p>'; return; }
+    var html = '';
+    expenses.forEach(function (e, i) {
+      html += '<div class="exp-row"><span class="exp-name">' + esc(e.name) + '</span><span class="exp-amt">−' + fmt(e.amount) + ' €</span><button class="btn-del" data-i="' + i + '">✕</button></div>';
+    });
+    list.innerHTML = html;
+    list.querySelectorAll('.btn-del').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        expenses.splice(parseInt(btn.getAttribute('data-i')), 1);
+        renderExpenses();
+        calcBalance();
+      });
+    });
+  }
+
+  function renderHistory() {
+    var card = document.getElementById('hist-card');
+    var list = document.getElementById('hist-list');
+    if (!hist.length) { card.style.display='none'; return; }
+    card.style.display = 'block';
+    var html = '';
+    var max  = Math.min(hist.length, 10);
+    for (var i = 0; i < max; i++) {
+      var h = hist[i];
+      var cls = h.balance >= 0 ? 'g' : 'r';
+      html += '<div class="hist-row"><span class="hist-date">' + h.date + '</span><span class="hist-mid">+' + fmt(h.recettes) + ' / −' + fmt(h.depenses) + '</span><span class="hist-bal ' + cls + '">' + (h.balance >= 0 ? '+' : '') + fmt(h.balance) + ' €</span></div>';
+    }
+    list.innerHTML = html;
+  }
+
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function () { t.classList.remove('show'); }, 2800);
+  }
+
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  renderHistory();
+})();
+</script>
+</body>
+</html>
